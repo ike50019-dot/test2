@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>任务管理系统</title>
+  <style>
+    /* 全局样式重置与优化 */
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif; }
+    
+    body { 
+      background-color: #f8f9fc; 
+      color: #1d2129; 
+      padding: 2rem; 
+      line-height: 1.5;
+    }
+
+    /* 登录界面样式 */
+    .login-container {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #f8f9fc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+    }
+    .login-box {
+      background: #fff;
+      border-radius: 12px;
+      width: 400px;
+      padding: 2rem;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    }
+    .login-title {
+      font-size: 1.5rem;
+      font-weight: 600;
+      text-align: center;
+      margin-bottom: 1.5rem;
+      color: #1d2129;
+    }
+    .login-form .form-group {
+      margin-bottom: 1.25rem;
+    }
+    .login-forget {
+      text-align: right;
+      font-size: 0.8rem;
+      color: #0062ff;
+      cursor: pointer;
+      margin-bottom: 1.5rem;
+    }
+    .login-forget:hover {
+      text-decoration: underline;
+    }
+    .login-btn {
+      width: 100%;
+      padding: 0.75rem;
+      border-radius: 6px;
+      border: none;
+      background: #0062ff;
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .login-btn:hover {
+      background: #1d6ee5;
+    }
+
+    /* 顶部区域布局优化 */
+    .header { 
+      display: grid; 
+      grid-template-columns: 1fr auto 1fr; 
+      align-items: end; 
+      margin-bottom: 2rem; 
+      display: none; /* 默认隐藏，登录后显示 */
+    }
+    
+    .header-left { 
+      display: flex; 
+      flex-direction: column; 
+      gap: 0.75rem; 
+      justify-self: start; 
+      width: fit-content;
+    }
+    
+    .header-left .date-box { 
+      background: #ffffff;
+      border: 1px solid #e5e6eb; 
+      padding: 0.5rem 1rem; 
+      border-radius: 6px; 
+      display: inline-block; 
+      align-self: flex-start; 
+      font-size: 0.85rem;
+      color: #4e5969;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+
+    .header-left .search-input { 
+      padding: 0.5rem 0.75rem; 
+      border: 1px solid #e5e6eb; 
+      border-radius: 6px; 
+      width: 100%; 
+      outline: none;
+      transition: all 0.2s;
+    }
+    .header-left .search-input:focus {
+      border-color: #0062ff;
+      box-shadow: 0 0 0 2px rgba(0,98,255,0.1);
+    }
+    
+    .header-center { text-align: center; }
+    .header-center .welcome-title { 
+      font-size: 1.75rem; 
+      font-weight: 600; 
+      margin-bottom: 0.4rem; 
+      color: #1d2129;
+      letter-spacing: -0.5px;
+    }
+    .header-center .welcome-subtitle { font-size: 0.95rem; color: #86909c; }
+    
+    .header-right { display: flex; gap: 0.75rem; justify-self: end; padding-bottom: 4px; }
+    
+    /* 按钮样式重塑（保持原有尺寸） */
+    .btn { 
+      padding: 0.5rem 1.2rem; 
+      border-radius: 6px; 
+      border: 1px solid #e5e6eb; 
+      background: #fff; 
+      cursor: pointer; 
+      font-size: 0.875rem; 
+      font-weight: 500;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); 
+      color: #4e5969;
+      height: auto;
+      width: auto;
+    }
+    .btn:hover { border-color: #0062ff; color: #0062ff; background: #f0f7ff; }
+    .btn-primary { background: #0062ff; color: #fff; border-color: #0062ff; }
+    .btn-primary:hover { background: #1d6ee5; color: #fff; transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0,98,255,0.2); }
+    .btn-success { color: #00b42a; border-color: #00b42a; background: #e8ffea; font-weight: 600; cursor: default; }
+    .btn-danger { color: #f53f3f; border-color: #f53f3f; background: #fff2f0; }
+    .btn-danger:hover { background: #ffece8; }
+
+    /* 任务列表容器 */
+    .task-table-container { 
+      background: #fff;
+      border: 1px solid #e5e6eb; 
+      border-radius: 12px; 
+      position: relative; 
+      min-height: 350px; 
+      overflow: hidden;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+      display: none; /* 默认隐藏，登录后显示 */
+    }
+    .task-table { width: 100%; border-collapse: collapse; }
+    .task-table th { 
+      background-color: #f7f8fa; 
+      color: #4e5969; 
+      font-weight: 600; 
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.5px;
+    }
+    .task-table th, .task-table td { 
+      padding: 1rem 1.25rem; 
+      text-align: left; 
+      border-bottom: 1px solid #f2f3f5; 
+      vertical-align: middle; /* 单元格内容垂直居中 */
+    }
+    .task-table tr:last-child td { border-bottom: none; }
+    .task-table tr:hover { background-color: #fafbfc; }
+    /* 复选框列样式 */
+    .checkbox-cell { width: 60px; text-align: center; }
+    .select-all-checkbox { margin: 0 auto; display: block; }
+    
+    /* 截止日期列样式修复 */
+    .task-table th:nth-child(7), .task-table td:nth-child(7) { 
+      width: 150px; 
+      white-space: nowrap; /* 禁止文字换行 */
+      text-align: center; /* 居中显示更美观 */
+      color: #4e5969;
+    }
+
+    /* 操作列样式 */
+    .task-table th:nth-child(8) {
+      width: 220px;
+      text-align: center;
+    }
+    .task-table td:nth-child(8) {
+      width: 220px;
+      text-align: center;
+    }
+    
+    /* 无信息提示 */
+    .empty-tip-container {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      color: #c9cdd4;
+      font-size: 0.9rem;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 任务状态 */
+    .task-row.completed { color: #c9cdd4; }
+    .task-row.completed td { text-decoration: line-through; opacity: 0.7; }
+    .task-row.completed .task-actions { text-decoration: none; opacity: 1; }
+    /* 操作按钮样式修复 */
+    .task-actions { 
+      display: flex; 
+      gap: 0.5rem; 
+      justify-content: center; /* 按钮居中 */
+    }
+    /* 操作按钮统一尺寸 */
+    .task-actions .btn {
+      padding: 0.4rem 0.8rem; /* 增大按钮内边距 */
+      min-width: 60px; /* 固定最小宽度 */
+      text-align: center; /* 文字居中 */
+      white-space: nowrap; /* 禁止文字换行 */
+    }
+    /* 完成按钮特殊样式 */
+    .btn-complete {
+      color: #00b42a; 
+      border-color: #00b42a; 
+      background: #e8ffea;
+    }
+    .btn-complete:hover {
+      background: #d7fbe3;
+    }
+    /* 修改按钮样式 */
+    .btn-edit {
+      color: #1d6ee5;
+      border-color: #1d6ee5;
+      background: #e8f3ff;
+    }
+    .btn-edit:hover {
+      background: #d7e9ff;
+    }
+
+    /* 弹窗/模态框美化（通用） */
+    .modal-overlay { 
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0; 
+      background: rgba(29, 33, 41, 0.6); 
+      backdrop-filter: blur(4px); 
+      display: none; align-items: center; justify-content: center; z-index: 100; 
+    }
+    .modal { 
+      background: #fff; 
+      border-radius: 12px; 
+      width: 450px; 
+      padding: 2rem; 
+      box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+      animation: modalSlideUp 0.3s ease-out;
+    }
+    @keyframes modalSlideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .modal-title { font-size: 1.25rem; font-weight: 600; margin-bottom: 1.5rem; color: #1d2129; }
+    .form-group { margin-bottom: 1.25rem; }
+    .form-label { display: block; margin-bottom: 0.5rem; font-size: 0.875rem; color: #4e5969; font-weight: 500; }
+    .required-mark { color: #f53f3f; margin-left: 4px; }
+    .form-input { 
+      width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #e5e6eb; border-radius: 6px; 
+      transition: all 0.2s; outline: none;
+    }
+    .form-input:focus { border-color: #0062ff; box-shadow: 0 0 0 2px rgba(0,98,255,0.1); }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 2rem; }
+
+    /* 特殊按钮颜色微调 */
+    .btn-delete:hover { border-color: #f53f3f; color: #f53f3f; background: #fff2f0; }
+
+    /* AI月报弹窗样式 */
+    .monthly-report-modal {
+      width: 700px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    .report-content {
+      width: 100%;
+      min-height: 300px;
+      border: 1px solid #e5e6eb;
+      border-radius: 6px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      resize: vertical;
+    }
+    .upload-area {
+      border: 1px dashed #e5e6eb;
+      border-radius: 6px;
+      padding: 1.5rem;
+      text-align: center;
+      margin-bottom: 1.25rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .upload-area:hover {
+      border-color: #0062ff;
+      background: #f0f7ff;
+    }
+    .upload-text {
+      color: #86909c;
+      font-size: 0.875rem;
+    }
+    .upload-file-name {
+      color: #0062ff;
+      font-size: 0.8rem;
+      margin-top: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 登录界面 -->
+  <div class="login-container" id="loginContainer">
+    <div class="login-box">
+      <div class="login-title">任务管理系统</div>
+      <form class="login-form" id="loginForm">
+        <div class="form-group">
+          <label class="form-label">登录密码</label>
+          <input type="password" class="form-input" id="loginPassword" placeholder="请输入登录密码" required>
+        </div>
+        <div class="login-forget" id="forgetPwdBtn">忘记/修改密码</div>
+        <button type="submit" class="login-btn">登录</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 系统主界面（默认隐藏） -->
+  <div class="header" id="mainHeader">
+    <div class="header-left">
+      <div class="date-box" id="todayDate">今天日期：2026年03月05日</div>
+      <input type="text" class="search-input" placeholder="按名称搜索任务...">
+    </div>
+    <div class="header-center">
+      <div class="welcome-title">欢迎回来，Ike</div>
+      <div class="welcome-subtitle">今天也要用心工作，保持专注</div>
+    </div>
+    <div class="header-right">
+      <button class="btn" id="changePwdBtn">修改密码</button>
+      <button class="btn btn-primary" id="addTaskBtn">添加任务</button>
+      <button class="btn" id="exportBtn">导出数据</button>
+      <button class="btn btn-primary" id="generateReportBtn">生成月报</button>
+    </div>
+  </div>
+
+  <div class="task-table-container" id="taskTableContainer">
+    <table class="task-table">
+      <thead>
+        <tr>
+          <th class="checkbox-cell"><input type="checkbox" class="select-all-checkbox" id="selectAllCheckbox"></th>
+          <th style="width: 60px;">ID</th>
+          <th>任务名称</th>
+          <th>任务详情</th>
+          <th>任务目标</th>
+          <th>任务意义</th>
+          <th style="width: 150px;">截止日期</th>
+          <th style="width: 220px;">操作</th>
+        </tr>
+      </thead>
+      <tbody id="taskList"></tbody>
+    </table>
+    <div id="emptyTip" class="empty-tip-container">
+      <span>暂无任务安排</span>
+    </div>
+  </div>
+
+  <!-- 任务弹窗 -->
+  <div class="modal-overlay" id="taskModal">
+    <div class="modal">
+      <div id="modalTitle" class="modal-title">新建任务</div>
+      <form id="taskForm">
+        <input type="hidden" id="editRowIndex">
+        <div class="form-group">
+          <label class="form-label">任务名称<span class="required-mark">*</span></label>
+          <input type="text" class="form-input" name="taskName" placeholder="例如：版本更新" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">任务详情</label>
+          <input type="text" class="form-input" name="taskDetail" placeholder="简述任务具体内容">
+        </div>
+        <div class="form-group">
+          <label class="form-label">任务目标</label>
+          <input type="text" class="form-input" name="taskTarget" placeholder="任务对自己、小组的意义和理想结果">
+        </div>
+        <div class="form-group">
+          <label class="form-label">任务意义</label>
+          <input type="text" class="form-input" name="taskSignificance" placeholder="简述任务的价值和意义（限100字）" maxlength="100">
+        </div>
+        <div class="form-group">
+          <label class="form-label">截止日期<span class="required-mark">*</span></label>
+          <input type="date" class="form-input" name="deadline" min="2026-03-05" required>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" id="cancelBtn">取消</button>
+          <button type="submit" class="btn btn-primary" id="submitBtn">新建任务</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 修改密码弹窗 -->
+  <div class="modal-overlay" id="changePwdModal">
+    <div class="modal">
+      <div class="modal-title">修改密码</div>
+      <form id="changePwdForm">
+        <div class="form-group">
+          <label class="form-label">原密码<span class="required-mark">*</span></label>
+          <input type="password" class="form-input" id="oldPassword" placeholder="请输入原密码" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">新密码<span class="required-mark">*</span></label>
+          <input type="password" class="form-input" id="newPassword" placeholder="请输入新密码" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">确认新密码<span class="required-mark">*</span></label>
+          <input type="password" class="form-input" id="confirmPassword" placeholder="请再次输入新密码" required>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" id="cancelChangePwdBtn">取消</button>
+          <button type="submit" class="btn btn-primary">保存修改</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- AI月报生成弹窗 -->
+  <div class="modal-overlay" id="reportModal">
+    <div class="modal monthly-report-modal">
+      <div class="modal-title">AI月报生成</div>
+      <div class="form-group">
+        <label class="form-label">上传Excel表格（可选）</label>
+        <div class="upload-area" id="uploadArea">
+          <input type="file" id="excelFileInput" accept=".xlsx,.xls" style="display: none;">
+          <div class="upload-text">点击上传Excel文件</div>
+          <div class="upload-file-name" id="uploadFileName"></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <button type="button" class="btn btn-primary" id="createReportBtn">生成月报</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">月报内容</label>
+        <textarea class="report-content" id="reportContent" readonly></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="copyReportBtn">复制内容</button>
+        <button type="button" class="btn" id="exportReportBtn">导出月报</button>
+        <button type="button" class="btn" id="closeReportBtn">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 全局变量
+    let currentPassword = '888888'; // 本地默认密码（后端初始化用）
+    let selectedExcelFile = null; // 上传的Excel文件
+    let token = ''; // 登录Token
+    const API_BASE_URL = 'http://127.0.0.1:5000/api'; // 后端接口地址
+
+    // DOM元素
+    const loginContainer = document.getElementById('loginContainer');
+    const loginForm = document.getElementById('loginForm');
+    const loginPassword = document.getElementById('loginPassword');
+    const forgetPwdBtn = document.getElementById('forgetPwdBtn');
+    const mainHeader = document.getElementById('mainHeader');
+    const taskTableContainer = document.getElementById('taskTableContainer');
+    const changePwdBtn = document.getElementById('changePwdBtn');
+    const changePwdModal = document.getElementById('changePwdModal');
+    const changePwdForm = document.getElementById('changePwdForm');
+    const cancelChangePwdBtn = document.getElementById('cancelChangePwdBtn');
+    const taskModal = document.getElementById('taskModal');
+    const taskForm = document.getElementById('taskForm');
+    const taskList = document.getElementById('taskList');
+    const emptyTip = document.getElementById('emptyTip');
+    const modalTitle = document.getElementById('modalTitle');
+    const submitBtn = document.getElementById('submitBtn');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const exportBtn = document.getElementById('exportBtn');
+    const generateReportBtn = document.getElementById('generateReportBtn');
+    const reportModal = document.getElementById('reportModal');
+    const uploadArea = document.getElementById('uploadArea');
+    const excelFileInput = document.getElementById('excelFileInput');
+    const uploadFileName = document.getElementById('uploadFileName');
+    const createReportBtn = document.getElementById('createReportBtn');
+    const reportContent = document.getElementById('reportContent');
+    const copyReportBtn = document.getElementById('copyReportBtn');
+    const exportReportBtn = document.getElementById('exportReportBtn');
+    const closeReportBtn = document.getElementById('closeReportBtn');
+    const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+    
+    let editingRow = null;
+
+    // 1. 登录逻辑（对接后端）
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const response = await fetch(`${API_BASE_URL}/login`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ password: loginPassword.value })
+        });
+        const result = await response.json();
+        
+        if (result.code === 200) {
+          token = result.data.token;
+          loginContainer.style.display = 'none';
+          mainHeader.style.display = 'grid';
+          taskTableContainer.style.display = 'block';
+          alert('登录成功！');
+          // 登录成功后加载任务列表
+          loadTasks();
+        } else {
+          alert(result.msg);
+          loginPassword.value = '';
+        }
+      } catch (error) {
+        alert('登录请求失败，请检查后端服务是否启动');
+        console.error('登录异常：', error);
+      }
+    });
+
+    // 2. 密码修改逻辑（核心修复：对接后端+修改后跳转登录页）
+    // 打开修改密码弹窗
+    forgetPwdBtn.addEventListener('click', () => {
+      changePwdModal.style.display = 'flex';
+    });
+    changePwdBtn.addEventListener('click', () => {
+      changePwdModal.style.display = 'flex';
+    });
+
+    // 关闭修改密码弹窗
+    cancelChangePwdBtn.addEventListener('click', () => {
+      changePwdModal.style.display = 'none';
+      changePwdForm.reset();
+    });
+
+    // 提交密码修改（核心修复）
+    changePwdForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const oldPwd = document.getElementById('oldPassword').value;
+      const newPwd = document.getElementById('newPassword').value;
+      const confirmPwd = document.getElementById('confirmPassword').value;
+
+      // 前端基础校验
+      if (newPwd.length < 6) {
+        alert('新密码长度不能少于6位！');
+        return;
+      }
+      if (newPwd !== confirmPwd) {
+        alert('两次输入的新密码不一致！');
+        return;
+      }
+
+      try {
+        // 调用后端修改密码接口
+        const response = await fetch(`${API_BASE_URL}/change-password`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}` // 携带Token鉴权
+          },
+          body: JSON.stringify({
+            oldPassword: oldPwd,
+            newPassword: newPwd,
+            confirmPassword: confirmPwd
+          })
+        });
+        const result = await response.json();
+        
+        if (result.code === 200) {
+          alert(result.msg);
+          // 核心修复：清空Token+关闭弹窗+跳回登录页
+          token = '';
+          changePwdModal.style.display = 'none';
+          changePwdForm.reset();
+          // 隐藏主界面，显示登录界面
+          mainHeader.style.display = 'none';
+          taskTableContainer.style.display = 'none';
+          loginContainer.style.display = 'flex';
+          loginPassword.value = ''; // 清空登录框密码
+        } else {
+          alert(result.msg);
+        }
+      } catch (error) {
+        alert('修改密码请求失败，请检查后端服务是否启动');
+        console.error('修改密码异常：', error);
+      }
+    });
+
+    // 3. 加载任务列表（对接后端）
+    async function loadTasks() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/tasks`, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        const result = await response.json();
+        
+        if (result.code === 200) {
+          taskList.innerHTML = '';
+          result.data.forEach(task => {
+            const tr = document.createElement('tr');
+            tr.className = task.is_completed ? 'task-row completed' : 'task-row';
+            tr.dataset.taskId = task.task_id;
+            tr.dataset.deadline = task.deadline;
+            tr.innerHTML = `
+              <td class="checkbox-cell"><input type="checkbox" class="task-checkbox"></td>
+              <td style="color:#86909c; font-family: monospace;">${task.index.toString().padStart(2, '0')}</td>
+              <td style="font-weight: 500;">${task.task_name}</td>
+              <td>${task.task_detail}</td>
+              <td>${task.task_target}</td>
+              <td>${task.task_meaning}</td>
+              <td style="color: #4e5969;">${formatDateToChinese(task.deadline)}</td>
+              <td class="task-actions">
+                ${task.is_completed ? 
+                  '<button class="btn btn-success">已完成</button>' : 
+                  '<button class="btn btn-complete">完成</button><button class="btn btn-edit">修改</button><button class="btn btn-delete">删除</button>'
+                }
+              </td>
+            `;
+            taskList.appendChild(tr);
+          });
+          checkEmpty();
+        } else {
+          alert(result.msg);
+        }
+      } catch (error) {
+        alert('加载任务列表失败，请检查后端服务是否启动');
+        console.error('加载任务异常：', error);
+      }
+    }
+
+    // 4. 任务管理核心逻辑
+    function checkEmpty() {
+      emptyTip.style.display = taskList.children.length === 0 ? 'flex' : 'none';
+      Array.from(taskList.children).forEach((row, index) => {
+        row.cells[1].textContent = (index + 1).toString().padStart(2, '0');
+      });
+    }
+
+    document.getElementById('addTaskBtn').addEventListener('click', () => {
+      editingRow = null;
+      taskForm.reset();
+      // 设置日期最小值为今天
+      const today = new Date().toISOString().split('T')[0];
+      taskForm.querySelector('input[name="deadline"]').min = today;
+      modalTitle.textContent = '新建任务';
+      submitBtn.textContent = '新建任务';
+      taskModal.style.display = 'flex';
+    });
+
+    document.getElementById('cancelBtn').addEventListener('click', () => {
+      taskModal.style.display = 'none';
+    });
+
+    function formatDateToChinese(dateStr) {
+      const date = new Date(dateStr);
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}年${month}月${day}日`;
+    }
+
+    function formatDateForExcel(dateStr) {
+      const date = new Date(dateStr);
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    // 新增/修改任务（对接后端）
+    taskForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(taskForm);
+      const taskData = {
+        task_name: formData.get('taskName'),
+        task_detail: formData.get('taskDetail') || '-',
+        task_target: formData.get('taskTarget') || '-',
+        task_meaning: formData.get('taskSignificance') || '-',
+        deadline: formData.get('deadline')
+      };
+
+      try {
+        if (editingRow) {
+          // 修改任务
+          const taskId = editingRow.dataset.taskId;
+          const response = await fetch(`${API_BASE_URL}/tasks/${taskId}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify(taskData)
+          });
+          const result = await response.json();
+          if (result.code === 200) {
+            alert('任务修改成功！');
+            taskModal.style.display = 'none';
+            loadTasks(); // 重新加载任务列表
+          } else {
+            alert(result.msg);
+          }
+        } else {
+          // 新增任务
+          const response = await fetch(`${API_BASE_URL}/tasks`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify(taskData)
+          });
+          const result = await response.json();
+          if (result.code === 200) {
+            alert('任务新增成功！');
+            taskModal.style.display = 'none';
+            loadTasks(); // 重新加载任务列表
+          } else {
+            alert(result.msg);
+          }
+        }
+      } catch (error) {
+        alert('任务操作失败，请检查后端服务是否启动');
+        console.error('任务操作异常：', error);
+      }
+    });
+
+    // 任务操作（完成/修改/删除）
+    taskList.addEventListener('click', async (e) => {
+      const row = e.target.closest('tr');
+      if (!row) return;
+      const taskId = row.dataset.taskId;
+      
+      if (e.target.classList.contains('btn-delete')) {
+        if (confirm('确认要删除这条任务吗？此操作不可撤销。')) {
+          try {
+            const response = await fetch(`${API_BASE_URL}/tasks/${taskId}`, {
+              method: 'DELETE',
+              headers: {
+                'Authorization': `Bearer ${token}`
+              }
+            });
+            const result = await response.json();
+            if (result.code === 200) {
+              alert('任务删除成功！');
+              loadTasks(); // 重新加载任务列表
+            } else {
+              alert(result.msg);
+            }
+          } catch (error) {
+            alert('删除任务失败，请检查后端服务是否启动');
+            console.error('删除任务异常：', error);
+          }
+        }
+      } 
+      else if (e.target.classList.contains('btn-complete')) {
+        try {
+          const response = await fetch(`${API_BASE_URL}/tasks/${taskId}/complete`, {
+            method: 'PUT',
+            headers: {
+              'Authorization': `Bearer ${token}`
+            }
+          });
+          const result = await response.json();
+          if (result.code === 200) {
+            alert('任务标记为完成！');
+            loadTasks(); // 重新加载任务列表
+          } else {
+            alert(result.msg);
+          }
+        } catch (error) {
+          alert('标记完成失败，请检查后端服务是否启动');
+          console.error('标记完成异常：', error);
+        }
+      } 
+      else if (e.target.classList.contains('btn-edit')) {
+        editingRow = row;
+        modalTitle.textContent = '修改任务';
+        submitBtn.textContent = '保存修改';
+        
+        // 填充表单数据
+        const inputs = taskForm.querySelectorAll('.form-input');
+        inputs[0].value = row.cells[2].textContent;
+        inputs[1].value = row.cells[3].textContent === '-' ? '' : row.cells[3].textContent;
+        inputs[2].value = row.cells[4].textContent === '-' ? '' : row.cells[4].textContent;
+        inputs[3].value = row.cells[5].textContent === '-' ? '' : row.cells[5].textContent;
+        inputs[4].value = row.dataset.deadline || '';
+        
+        taskModal.style.display = 'flex';
+      }
+    });
+
+    // 5. 多选功能逻辑
+    // 全选/取消全选
+    selectAllCheckbox.addEventListener('change', () => {
+      const allCheckboxes = document.querySelectorAll('.task-checkbox');
+      allCheckboxes.forEach(checkbox => {
+        checkbox.checked = selectAllCheckbox.checked;
+      });
+    });
+
+    // 单个复选框变化时更新全选状态
+    taskList.addEventListener('change', (e) => {
+      if (e.target.classList.contains('task-checkbox')) {
+        const allCheckboxes = document.querySelectorAll('.task-checkbox');
+        const checkedCount = document.querySelectorAll('.task-checkbox:checked').length;
+        selectAllCheckbox.checked = checkedCount === allCheckboxes.length && allCheckboxes.length > 0;
+      }
+    });
+
+    // 6. 多选导出功能（对接后端）
+    exportBtn.addEventListener('click', async () => {
+      const checkedCheckboxes = document.querySelectorAll('.task-checkbox:checked');
+      if (checkedCheckboxes.length === 0) {
+        alert('请选择要导出的任务！');
+        return;
+      }
+
+      // 收集选中的任务ID
+      const taskIds = Array.from(checkedCheckboxes).map(checkbox => {
+        return checkbox.closest('tr').dataset.taskId;
+      });
+
+      try {
+        // 调用导出接口
+        const response = await fetch(`${API_BASE_URL}/tasks/export`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ task_ids: taskIds })
+        });
+
+        if (response.ok) {
+          // 下载文件
+          const blob = await response.blob();
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `任务导出_${new Date().getTime()}.xlsx`;
+          document.body.appendChild(a);
+          a.click();
+          window.URL.revokeObjectURL(url);
+          document.body.removeChild(a);
+        } else {
+          const result = await response.json();
+          alert(result.msg);
+        }
+      } catch (error) {
+        alert('导出任务失败，请检查后端服务是否启动');
+        console.error('导出任务异常：', error);
+      }
+    });
+
+    // 7. AI月报生成功能
+    // 打开月报生成弹窗
+    generateReportBtn.addEventListener('click', () => {
+      const checkedCheckboxes = document.querySelectorAll('.task-checkbox:checked');
+      if (checkedCheckboxes.length === 0) {
+        alert('请先选择要生成月报的任务！');
+        return;
+      }
+      // 重置上传文件
+      selectedExcelFile = null;
+      uploadFileName.textContent = '';
+      reportContent.value = '';
+      reportModal.style.display = 'flex';
+    });
+
+    // 关闭月报弹窗
+    closeReportBtn.addEventListener('click', () => {
+      reportModal.style.display = 'none';
+    });
+
+    // 上传Excel文件
+    uploadArea.addEventListener('click', () => {
+      excelFileInput.click();
+    });
+    excelFileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        selectedExcelFile = e.target.files[0];
+        uploadFileName.textContent = `已选择：${selectedExcelFile.name}`;
+      }
+    });
+
+    // 生成月报（对接后端）
+    createReportBtn.addEventListener('click', async () => {
+      const checkedCheckboxes = document.querySelectorAll('.task-checkbox:checked');
+      if (checkedCheckboxes.length === 0) {
+        alert('请先选择要生成月报的任务！');
+        return;
+      }
+
+      // 收集选中的任务ID
+      const taskIds = Array.from(checkedCheckboxes).map(checkbox => {
+        return checkbox.closest('tr').dataset.taskId;
+      });
+
+      // 构建FormData
+      const formData = new FormData();
+      formData.append('task_ids', JSON.stringify(taskIds));
+      if (selectedExcelFile) {
+        formData.append('excel_file', selectedExcelFile);
+      }
+
+      try {
+        // 调用生成月报接口
+        const response = await fetch(`${API_BASE_URL}/tasks/generate-report`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}` // 不需要Content-Type，浏览器会自动设置
+          },
+          body: formData
+        });
+        const result = await response.json();
+        
+        if (result.code === 200) {
+          reportContent.value = result.data.report_content;
+          alert('月报生成成功！');
+        } else {
+          alert(result.msg);
+        }
+      } catch (error) {
+        alert('生成月报失败，请检查后端服务是否启动');
+        console.error('生成月报异常：', error);
+      }
+    });
+
+    // 复制月报内容
+    copyReportBtn.addEventListener('click', () => {
+      if (!reportContent.value) {
+        alert('暂无月报内容可复制！');
+        return;
+      }
+      reportContent.select();
+      document.execCommand('copy');
+      alert('月报内容已复制到剪贴板！');
+    });
+
+    // 导出月报
+    exportReportBtn.addEventListener('click', () => {
+      if (!reportContent.value) {
+        alert('暂无月报内容可导出！');
+        return;
+      }
+      // 导出文本文件
+      const blob = new Blob([reportContent.value], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `月度任务报告_${formatDateForExcel(new Date())}.txt`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      alert('月报导出成功！');
+    });
+
+    // 初始化日期
+    document.getElementById('todayDate').textContent = `今天日期：${formatDateToChinese(new Date())}`;
+    checkEmpty();
+  </script>
+
+</body>
+</html>
